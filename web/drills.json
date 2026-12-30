@@ -1,0 +1,57 @@
+[
+ {
+  "at": "2026-12-30T05:14Z",
+  "postgres": "18.7",
+  "kubernetes": "v1.37.0",
+  "limit": {
+   "seconds": 300,
+   "dataAge": 5
+  },
+  "disaster": {
+   "seconds": 97.9,
+   "steps": [
+    {
+     "name": "New cluster",
+     "seconds": 54.9
+    },
+    {
+     "name": "Database pod",
+     "seconds": 26.3
+    },
+    {
+     "name": "Backup copied",
+     "seconds": 8.4
+    },
+    {
+     "name": "Changes replayed, first new order",
+     "seconds": 8.2
+    }
+   ],
+   "orders": 589,
+   "lost": 0,
+   "after": 0,
+   "dataAge": 0
+  },
+  "mistake": {
+   "seconds": 8.5,
+   "steps": [
+    {
+     "name": "Database stopped",
+     "seconds": 2.2
+    },
+    {
+     "name": "Backup copied",
+     "seconds": 2.8
+    },
+    {
+     "name": "Changes replayed, first new order",
+     "seconds": 3.6
+    }
+   ],
+   "orders": 497,
+   "lost": 0,
+   "after": 105,
+   "dataAge": 0
+  }
+ }
+]

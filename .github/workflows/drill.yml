@@ -1,0 +1,37 @@
+name: Drill
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * 2' # every Tuesday
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: drill
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Destroy a cluster, and bring it back
+        run: node drill.mjs
+      - name: Keep the numbers, good or bad
+        if: always()
+        run: |
+          git add web/drills.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Drill of $(date -u +%F)"
+          git pull -q --rebase && git push -q
+      - uses: actions/upload-pages-artifact@v4
+        if: always()
+        with:
+          path: web
+      - id: pages
+        if: always()
+        uses: actions/deploy-pages@v4

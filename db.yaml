@@ -1,0 +1,38 @@
+# The shop's database. It waits for the file /data/go, so that a backup can be put in place before Postgres starts.
+apiVersion: v1
+kind: Service
+metadata: { name: db }
+spec: { type: NodePort, selector: { app: db }, ports: [{ port: 5432, nodePort: 30432 }] }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: db }
+data:
+  setup.sh: |
+    echo "host replication all all scram-sha-256" >> "$PGDATA/pg_hba.conf"
+    psql -U postgres -c "create table orders (id bigserial primary key, item text not null, at timestamptz not null default clock_timestamp())"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: db }
+spec:
+  serviceName: db
+  selector: { matchLabels: { app: db } }
+  template:
+    metadata: { labels: { app: db } }
+    spec:
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: postgres
+          image: postgres:18
+          command: [bash, -c, 'until [ -e /data/go ]; do sleep 0.2; done; exec docker-entrypoint.sh postgres']
+          env:
+            - { name: PGDATA, value: /data/pg }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: db, key: password } } }
+          readinessProbe: { exec: { command: [pg_isready, -U, postgres, -h, 127.0.0.1] }, periodSeconds: 1 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 512Mi } }
+          volumeMounts: [{ name: data, mountPath: /data }, { name: setup, mountPath: /docker-entrypoint-initdb.d }]
+      volumes: [{ name: setup, configMap: { name: db } }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
