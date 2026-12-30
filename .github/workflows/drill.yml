@@ -28,6 +28,14 @@ jobs:
           git diff --cached --quiet && exit 0
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Drill of $(date -u +%F)"
           git pull -q --rebase && git push -q
+      - name: Take the picture that shows up next to a shared link
+        if: always()
+        continue-on-error: true # a missing picture must not stop the page
+        working-directory: web
+        run: |
+          python3 -m http.server 8137 > /dev/null 2>&1 &
+          sleep 1
+          timeout 60 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --virtual-time-budget=4000 --window-size=800,420 --force-device-scale-factor=1.5 --screenshot=share.png http://localhost:8137/
       - uses: actions/upload-pages-artifact@v4
         if: always()
         with:
